@@ -3,6 +3,28 @@
     "commit": "",
     "pr": ""
   },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "python3 -I ~/.claude/scripts/recovery/session-start-context.py",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "command": "python3 -I ~/.claude/scripts/recovery/session-start-context.py",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  },
   "permissions": {
     "allow": [
       "WebSearch",
@@ -60,7 +82,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "bash ~/.claude/statusline-command.sh"
+    "command": "python3 -I ~/.claude/scripts/statusline/statusline.py"
   },
   "effortLevel": "medium",
   "autoMemoryEnabled": false,

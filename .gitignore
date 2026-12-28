@@ -1,2 +1,7 @@
 /.idea/
 .DS_Store
+__pycache__/
+/scripts/statusline/cache-state.json*
+# Written by Claude Code when ~/.claude/skills links here
+/skills/synced/
+/skills/.trash/
