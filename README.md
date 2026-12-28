@@ -7,8 +7,9 @@ Personal, global configuration for [Claude Code](https://code.claude.com), share
 | Path | Purpose |
 |---|---|
 | `agent-instructions.md` | Global working style and engineering method - the always-on baseline for every session |
-| `settings.json` | Harness config: model, permissions, attribution, skill overrides, memory |
+| `settings.json` | Harness config: model, permissions, hooks, attribution, skill overrides, memory |
 | `skills/*/SKILL.md` | Workflows and utilities, invoked on demand - see below |
+| `scripts/recovery/` | Hook scripts that restore the conversation after a compaction - see below |
 | `templates/project/` | Starting point for a new project's `./CLAUDE.md` and `./.claude/rules/` |
 | `CLAUDE.md` | Project-level context for working in this repo itself |
 
@@ -19,10 +20,14 @@ Personal, global configuration for [Claude Code](https://code.claude.com), share
 Claude Code reads user-level config from `~/.claude/`, which also holds runtime state (sessions, history). So this repo is not symlinked wholesale - link the individual pieces:
 
 ```bash
+mkdir -p ~/.claude/scripts
 ln -s "$PWD/agent-instructions.md" ~/.claude/CLAUDE.md
 ln -s "$PWD/skills"                ~/.claude/skills
 ln -s "$PWD/settings.json"         ~/.claude/settings.json
+ln -s "$PWD/scripts/recovery"      ~/.claude/scripts/recovery
 ```
+
+The recovery hooks need `python3` (tested with 3.9), no extra packages. If you keep your own `settings.json`, copy only its `hooks` block.
 
 ## Three layers
 
@@ -49,6 +54,18 @@ Utilities:
 - **user-voice** - triggers automatically when the agent writes German text on your behalf (ticket or PR comments), so it reads in your voice.
 
 Generated artifacts and personal scratch live under each project's git-ignored `./.claude/local/`: plans and logs under `tickets/`, friction under `friction/`, agenda items under `agenda/`.
+
+## Recovery after compaction
+
+A compaction replaces the conversation with a summary. The recovery hooks point the agent to the original wording, so decisions and requirements are not lost:
+
+1. `session-start-context.py` runs on every session and subagent start and gives the agent its session ID. After a compaction it also calls the second script and tells the agent to read the result before continuing.
+2. `extract-session-chat.py` writes the conversation to `~/.claude/tmp/recovery/[session-id].md`. It keeps all messages in full and adds one line each for commits, background tasks, and files opened or changed with the file tools. If the conversation is too long, the middle part goes to a separate `.gap.md` file.
+
+- The instructions to the agent and the labels in the file are in German.
+- Recovery files hold the full conversation, which may include confidential content. Files older than 30 days are deleted on the next run.
+- To test it, run `/compact` in a session, then send a message. The agent should read the recovery file first.
+- To write the file by hand, for example to continue an old session: `python3 -I ~/.claude/scripts/recovery/extract-session-chat.py [session-id]`
 
 ## Bootstrapping a new project
 
