@@ -7,9 +7,11 @@ Personal, global configuration for [Claude Code](https://code.claude.com), share
 | Path | Purpose |
 |---|---|
 | `agent-instructions.md` | Global working style and engineering method - the always-on baseline for every session |
-| `settings.json` | Harness config: model, permissions, hooks, attribution, skill overrides, memory |
+| `settings.json` | Harness config: model, permissions, hooks, status line, attribution, skill overrides, memory |
 | `skills/*/SKILL.md` | Workflows and utilities, invoked on demand - see below |
+| `agents/web-researcher.md` | Subagent for web research, needs the recovery hooks - see below |
 | `scripts/recovery/` | Hook scripts that restore the conversation after a compaction - see below |
+| `scripts/statusline/` | Status line: model and effort, context, usage limits, session cost, prompt cache expiry |
 | `templates/project/` | Starting point for a new project's `./CLAUDE.md` and `./.claude/rules/` |
 | `CLAUDE.md` | Project-level context for working in this repo itself |
 
@@ -24,10 +26,12 @@ mkdir -p ~/.claude/scripts
 ln -s "$PWD/agent-instructions.md" ~/.claude/CLAUDE.md
 ln -s "$PWD/skills"                ~/.claude/skills
 ln -s "$PWD/settings.json"         ~/.claude/settings.json
+ln -s "$PWD/agents"                ~/.claude/agents
 ln -s "$PWD/scripts/recovery"      ~/.claude/scripts/recovery
+ln -s "$PWD/scripts/statusline"    ~/.claude/scripts/statusline
 ```
 
-The recovery hooks need `python3` (tested with 3.9), no extra packages. If you keep your own `settings.json`, copy only its `hooks` block.
+The recovery hooks and the status line need `python3` (tested with 3.9), no extra packages. If you keep your own `settings.json`, copy only its `hooks` and `statusLine` blocks.
 
 ## Three layers
 
@@ -66,6 +70,10 @@ A compaction replaces the conversation with a summary. The recovery hooks point 
 - Recovery files hold the full conversation, which may include confidential content. Files older than 30 days are deleted on the next run.
 - To test it, run `/compact` in a session, then send a message. The agent should read the recovery file first.
 - To write the file by hand, for example to continue an old session: `python3 -I ~/.claude/scripts/recovery/extract-session-chat.py [session-id]`
+
+## Web research
+
+The `web-researcher` subagent runs web searches in its own context and returns a report with sources. Add `depth=deep` to the task for a wider search that includes opposing views. It keeps a research log at `~/.claude/tmp/web-research/[agent-id].md`, so it can continue after a compaction. It gets its agent ID from the `SubagentStart` recovery hook and does not start without it. Its instructions are in German.
 
 ## Bootstrapping a new project
 
